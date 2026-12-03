@@ -82,6 +82,29 @@ at that platform's own file, never the other one's. This is stored in
 `data.json`, which lives inside the config folder itself, so each
 installation only knows about its own path.
 
+### Multiple desktop configs (e.g. `.obsidian` + `.light`)
+
+If you use **more than one config folder on the same platform** — e.g.
+the full `.obsidian` and a lightweight `.light` profile via Obsidian's
+"Override config folder" setting — leave the **`workspaces.json` path**
+**empty in both configs**. Do not point it at the other config's file:
+the plugin then builds the native path from `Vault.configDir`, so each
+profile writes its own `workspaces.json`, and the two are bridged by the
+shared `.workspace-sync/` snapshots.
+
+Based on the snapshots' `builtOnConfigDir` field, the plugin originally
+blocked loads coming from a different config folder on the same platform
+(contamination guard). **This build allows traffic between the two
+desktop profiles** (`.obsidian` ↔ `.light`), provided this build is
+installed on both sides. It still blocks snapshots built on mobile
+(`builtOnPlatform: "mobile"`) from loading on desktop, as well as
+snapshots coming from the `.obsidian-mobile` config.
+
+In practice: save a workspace in one desktop config, close Obsidian,
+open the other config — the change is loaded. So set
+`workspacesJsonPath: ""` in both configs and keep `sharedStorePath`
+identical.
+
 The shared folder, where both ready-made snapshots and the frameworks
 file live, stays the same in both cases — it's at the vault root (its
 name is whatever you set as the **shared framework file path** in
@@ -121,6 +144,17 @@ workspace, the plugin automatically patches the new filename into all
 three relevant files — `workspaces.pc.json`, `workspaces.mobile.json`,
 and the native `workspaces.json` — the moment Obsidian fires the rename
 event. No manual action is needed.
+
+The plugin also **updates the core Workspaces plugin's in-memory registry
+immediately and synchronously**. This matters because switching to a
+workspace loads from that in-memory registry, not from the JSON on disk —
+without it, switching right after a rename showed an empty tab (stale path)
+even though the files on disk already contained the new name.
+
+If Obsidian still nulls a saved tab's `file` field during a rename (keeping
+only the new `title`), the plugin restores the path from the title on startup
+and right at the rename event — both in the JSON files and in the in-memory
+registry. It only does so when the title matches exactly one file in the vault.
 
 **Sidebar files are not tracked.** If a note open in the left or right
 sidebar panel is renamed, the plugin does not patch it. The sidebar
@@ -219,8 +253,7 @@ unfamiliar commands.
 | Search Workspace Tab Content | Opens a search input for the markdown tabs currently open in the active workspace. See below. |
 | [Debug] Reload core Workspaces registry | Manually re-applies the last-loaded snapshot into Obsidian's core Workspaces registry, without restarting. For troubleshooting only — has no Settings UI equivalent. |
 | Load recent workspaces | Opens a .workspace-sync\recents.json recorded list of the last 10 most recently used workspaces (sorted by timestamp, newest first). Clicking an entry loads that workspace via the core Workspaces plugin. This is purely a feedback and quick-navigation aid — the tracking happens automatically on every workspace switch, independent of "Sync now". |
-
---- recorded
+---
 
 ## Search Workspace Tab Content
 

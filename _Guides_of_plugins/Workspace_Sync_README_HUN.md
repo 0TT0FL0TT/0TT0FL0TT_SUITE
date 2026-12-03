@@ -87,6 +87,29 @@ fájljára mutatva, sosem a másikéra. Ez a `data.json`-ban tárolódik,
 ami a config mappa belsejében él, tehát minden telepítés csak a saját
 útvonalát ismeri.
 
+### Több desktop config (pl. `.obsidian` + `.light`)
+
+Ha ugyanazon a platformon (desktop) **több config mappát** használsz —
+pl. a teljes `.obsidian`-t és egy `.light` profilt az Obsidian
+„Override config folder" beállításával —, akkor is **hagyd üresen** a
+**workspaces.json útvonalat mindkét configban**. Ne a másik config
+fájljára mutass: ilyenkor a plugin a `Vault.configDir`-ből építi fel a
+natív útvonalat, így minden profil a saját `workspaces.json`-át írja,
+és a kettőt a közös `.workspace-sync/` snapshotjai kötik össze.
+
+A snapshotok `builtOnConfigDir` mezője alapján a plugin eredendően
+blokkolja az azonos platformon, de más configból származó betöltést
+(kontamináció ellen). **A jelen build két asztali profil között
+engedélyezi az átjárást** (`.obsidian` ↔ `.light`) — feltéve, hogy
+mindkét oldalon ez a build van telepítve —, de továbbra is blokkolja
+a mobilon (`builtOnPlatform: "mobile"`) épített snapshotot desktopon,
+és a `.obsidian-mobile` configból származót is.
+
+Gyakorlatban: ments workspace-et az egyik desktop configban, zárd be az
+Obsidiant, nyisd meg a másik configot — a változás betöltődik. Tehát
+mindkét configban `workspacesJsonPath: ""`, a `sharedStorePath` pedig
+ugyanaz maradjon.
+
 A megosztott mappa, ahol a kész snapshot-ok és a keret-fájl is él,
 mindkét esetben ugyanaz — a vault gyökerében van (a neve az, amit a
 **megosztott keret-fájl útvonalánál** beállítasz, lásd fent), nem egy
@@ -129,6 +152,19 @@ fájlnevet mindhárom érintett fájlban — `workspaces.pc.json`,
 `workspaces.mobile.json`, és a natív `workspaces.json` — abban a
 pillanatban, ahogy Obsidian jelzi az átnevezést. Nincs szükség
 manuális beavatkozásra.
+
+A plugin emellett **azonnal, szinkronban frissíti a core Workspaces
+plugin memóriában lévő registryjét** is. Erre azért van szükség, mert
+a workspace-re való átváltás innen tölt, nem a lemezes JSON-ból —
+enélkül a közvetlenül átnevezés utáni váltás üres tabot eredményezett
+(a régi elérési úttal), még akkor is, ha a fájlok már az új nevet
+tartalmazták.
+
+Ha az Obsidian egy átnevezés során mégis nullázza egy elmentett tab
+`file` mezőjét (és csak a `title`-t hagyja meg az új névvel), a plugin
+induláskor — és közvetlenül a rename eseménynél is — a cím alapján
+visszaállítja a fájlútvonalat mind a lemezes JSON-okban, mind a
+memóriában lévő registryben. Csak egyértelmű fájlnévre avatkozik közbe.
 
 **A sidebar-ban megnyitott fájlokat a plugin nem figyeli.** Ha egy
 bal vagy jobb oldali sidebar-panelben rögzített fájlt nevezel át, a
@@ -236,7 +272,6 @@ bele egy csomó számára ismeretlen parancsba.
 | Workspace tab tartalom keresése | Keresési inputot nyit az aktív workspace-ben megnyitott markdown tab-ok tartalmában. Lásd alább. |
 | [Debug] Reload core Workspaces registry | Kézzel újraalkalmazza a legutóbb betöltött snapshot-ot Obsidian core Workspaces registry-jébe, újraindítás nélkül. Kizárólag hibakereséshez — nincs Settings UI megfelelője. |
 | Load recent workspaces | Megnyit egy a .workspace-sync\recents.json file-ban nyilván tartott listát az utolsó 10 legutóbb használt workspace-ről (időbélyeg szerint csökkenő sorrendben, a legfrissebb felül). Kattintásra betölti az adott workspace-t a core Workspaces pluginon keresztül. Ez csak visszajelzés és gyors navigáció — a rögzítés automatikusan történik minden workspace-belepéskor, függetlenül a "Sync now"-tól. |
-
 ---
 
 ## Workspace tab tartalom keresése
